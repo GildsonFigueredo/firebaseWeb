@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Iniciando o Firebase</title>
+  <script type="module" src="/src/index.js"></script>
+</head>
+<body>
+
+ <h2>Cadastrar Usuário</h2>
+  <form id="userForm">
+    <label>
+      Nome:
+      <input type="text" id="nome" required>
+    </label>
+    <br><br>
+    <label>
+      Email:
+      <input type="email" id="email" required>
+    </label>
+    <br><br>
+    <button type="submit">Adicionar</button>
+  </form>
+
+
+  <h2>Lista de Usuários</h2>
+  <ul id="userList"></ul>
+
+  <!-- Firebase SDKs -->
+  <script type="module">
+    // Importando os módulos diretamente do Firebase
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js";
+    import { getFirestore, collection, getDocs, addDoc, doc, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
+
+    // Configuração fornecida
+    const firebaseApp = initializeApp({
+      apiKey: "AIzaSyD_rUqRn5nCfuRjfEdkooNlDEBFDY1U1pc",
+      authDomain: "tutorial-firebase-a6ccc.firebaseapp.com",
+      projectId: "tutorial-firebase-a6ccc",
+      storageBucket: "tutorial-firebase-a6ccc.firebasestorage.app",
+      messagingSenderId: "739522206390",
+      appId: "1:739522206390:web:45615a7ca07c70c798a417"
+    });
+
+    // Inicializa o Firestore
+    const db = getFirestore(firebaseApp);
+    
+
+    // Referência para a coleção "users"
+    const usersCol = collection(db, "users");
+
+    // Função para buscar e exibir os usuários
+    async function loadUsers() {
+      const userList = document.getElementById("userList");
+      userList.innerHTML = "";
+
+      try {
+        const snapshot = await getDocs(usersCol);
+        snapshot.forEach(docSnap => {
+          const data = docSnap.data();
+          const li = document.createElement("li");
+
+          li.innerHTML = `
+            Nome: ${data.nome} | Email: ${data.email}
+            <button data-id="${docSnap.id}" class="editBtn">✏️ Editar</button>
+            <button data-id="${docSnap.id}" class="deleteBtn">🗑️ Excluir</button>
+          `;
+
+          userList.appendChild(li);
+        });
+        // Ativar botões de editar
+        document.querySelectorAll(".editBtn").forEach(btn => {
+          btn.addEventListener("click", () => editUser(btn.dataset.id));
+        });
+         // Ativar botões de excluir
+        document.querySelectorAll(".deleteBtn").forEach(btn => {
+          btn.addEventListener("click", () => deleteUser(btn.dataset.id));
+        });
+
+      } catch (error) {
+        console.error("Erro ao buscar usuários:", error);
+      }
+    }
+    
+   
+    // Função: adicionar usuário
+    async function addUser(event) {
+      event.preventDefault(); // evita refresh da página
+
+      const nome = document.getElementById("nome").value;
+      const email = document.getElementById("email").value;
+
+      try {
+        await addDoc(usersCol, { nome, email });
+        alert("Usuário adicionado com sucesso!");
+        document.getElementById("userForm").reset();
+        loadUsers(); // recarrega lista
+      } catch (error) {
+        console.error("Erro ao adicionar usuário:", error);
+      }
+    }
+    // Editar usuário
+    async function editUser(id) {
+      const newName = prompt("Novo nome:");
+      const newEmail = prompt("Novo email:");
+
+      if (!newName || !newEmail) {
+        alert("Nome e email não podem ficar vazios!");
+        return;
+      }
+
+      try {
+        const userRef = doc(db, "users", id);
+        await updateDoc(userRef, { nome: newName, email: newEmail });
+        alert("Usuário atualizado com sucesso!");
+        loadUsers();
+      } catch (error) {
+        console.error("Erro ao atualizar usuário:", error);
+      }
+    }
+
+    // Excluir usuário
+    async function deleteUser(id) {
+      if (!confirm("Tem certeza que deseja excluir este usuário?")) return;
+
+      try {
+        const userRef = doc(db, "users", id);
+        await deleteDoc(userRef);
+        alert("Usuário excluído com sucesso!");
+        loadUsers();
+      } catch (error) {
+        console.error("Erro ao excluir usuário:", error);
+      }
+    }
+    // Eventos
+    document.getElementById("userForm").addEventListener("submit", addUser);
+    // Carregar usuários ao abrir a página
+    loadUsers();
+  </script>
+</body>
+</html>
